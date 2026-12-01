@@ -57,8 +57,27 @@ async function carregarMinhas() {
           ? `<div class="linha">Reservada por ${escapar(d.ong_nome || 'uma ONG')}${
               d.ong_telefone ? ` · ${escapar(d.ong_telefone)}` : ''}</div>`
           : ''}
+        ${d.status === 'disponivel'
+          ? `<button class="perigo" data-cancelar="${d.id}">Cancelar doação</button>`
+          : ''}
       </div>
     `).join('');
+
+    // H2 — cancelar só aparece em doação disponível; o servidor confere de novo (409).
+    for (const botao of alvo.querySelectorAll('[data-cancelar]')) {
+      botao.onclick = async () => {
+        if (!confirm('Cancelar esta doação? As ONGs deixarão de vê-la.')) return;
+        botao.disabled = true;
+        try {
+          aviso('');
+          await api(`/doacoes/${botao.dataset.cancelar}/cancelar`, { metodo: 'POST' });
+          aviso('Doação cancelada.', 'ok');
+        } catch (erro) {
+          aviso(erro.message);
+        }
+        await carregarMinhas();
+      };
+    }
   } catch (erro) {
     alvo.innerHTML = vazio(erro.message);
   }

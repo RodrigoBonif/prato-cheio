@@ -12,6 +12,24 @@ export function hoje(agora = new Date()) {
   return `${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}`;
 }
 
+/**
+ * Momento atual em ISO 8601 (UTC). Usado nas colunas de evento (cancelada_em, retirada_em…)
+ * em vez de `datetime('now')`, para o mesmo SQL rodar no SQLite e no PostgreSQL (ADR 0001).
+ */
+export function agoraIso(agora = new Date()) {
+  return agora.toISOString();
+}
+
+/** Texto do estado atual, usado nas mensagens de 409. */
+function descreverEstado(status) {
+  return {
+    disponivel: 'está disponível',
+    reservada: 'já está reservada',
+    cancelada: 'já foi cancelada',
+    retirada: 'já foi retirada'
+  }[status] || `está em "${status}"`;
+}
+
 /** Aceita só datas reais no formato AAAA-MM-DD (rejeita 2026-02-30, "amanhã" etc.). */
 function ehDataValida(texto) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
@@ -76,4 +94,27 @@ export async function reservar(id, ong) {
   const reservada = await repo.reservar(id, ong.id);
   if (!reservada) throw erroHttp('esta doação já foi reservada por outra ONG', 409);
   return reservada;
+}
+
+/**
+ * H2 — O restaurante dono cancela uma doação que ainda ninguém reservou.
+ * A leitura prévia só escolhe a mensagem (404/403); quem decide é o UPDATE condicional
+ * do repositório (ADR 0002). Se ele não alterar nada, a resposta é 409.
+ */
+export async function cancelar(id, restaurante) {
+  if (!restaurante || restaurante.papel !== 'restaurante') {
+    throw erroHttp('apenas restaurantes podem cancelar doações', 403);
+  }
+  const doacao = await repo.buscarPorId(id);
+  if (!doacao) throw erroHttp('doação não encontrada', 404);
+  if (doacao.restaurante_id !== restaurante.id) {
+    throw erroHttp('você só pode cancelar doações publicadas por você', 403);
+  }
+
+  const cancelada = await repo.cancelar(id, restaurante.id, agoraIso());
+  if (!cancelada) {
+    const atual = await repo.buscarPorId(id);
+    throw erroHttp(`não é possível cancelar: a doação ${descreverEstado(atual?.status)}`, 409);
+  }
+  return cancelada;
 }

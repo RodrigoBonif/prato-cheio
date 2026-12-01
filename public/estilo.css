@@ -110,6 +110,11 @@ button:disabled { opacity: .55; cursor: progress; }
 }
 .selo.disponivel { background: var(--verde-claro); color: var(--verde); }
 .selo.reservada { background: #fbeee4; color: var(--laranja); }
+.selo.cancelada { background: #eeeeee; color: #555; }
+.selo.retirada { background: #e4edfb; color: #1f4f9a; }
+
+button.perigo { background: #a1271b; }
+button.perigo:hover { background: #7d1d14; }
 
 .aviso { padding: .7rem .85rem; border-radius: .55rem; font-size: .88rem; margin: .8rem 0 0; }
 .aviso.erro { background: #fdecea; color: #a1271b; }
