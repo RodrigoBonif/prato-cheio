@@ -55,15 +55,16 @@ jobs:
           name: relatorio-testes
           path: relatorio-testes.xml
 
-      - name: Verificar se a aplicação sobe e alcança o banco
+      - name: Subir a aplicação e rodar o teste de fumaça ponta a ponta
         run: |
           npm start > app.log 2>&1 &
           # espera a porta responder (até ~30s) em vez de chutar um sleep fixo
           for tentativa in $(seq 1 30); do
             if curl --fail --silent http://localhost:3000/api/saude; then
               echo
-              echo "aplicação respondeu"
-              exit 0
+              echo "aplicação respondeu — rodando o teste de fumaça (HTTP real + PostgreSQL)"
+              npm run smoke
+              exit $?
             fi
             sleep 1
           done

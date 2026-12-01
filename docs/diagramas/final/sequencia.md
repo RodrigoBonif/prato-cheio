@@ -13,7 +13,7 @@ sequenceDiagram
     participant Auth as auth.js
     participant Regra as doacoes.js
     participant Repo as repositorio.js
-    participant DB as db.js (SQLite)
+    participant DB as db.js (PostgreSQL)
 
     R->>UI: clica "Cancelar doação" e confirma
     UI->>Rota: POST /api/doacoes/7/cancelar (Authorization: Bearer token)
@@ -61,5 +61,6 @@ sequenceDiagram
   restaurante.
 - **Duas camadas de autorização:** perfil em `auth.js` (401/403) e dono da doação em
   `doacoes.js` (403).
-- **Só `db.js` fala com o SQLite.** Na migração para PostgreSQL (ADR 0001), apenas o último
-  participante muda.
+- **Só `db.js` fala com o banco.** Na migração para PostgreSQL (ADR 0001, feita na Unidade 3),
+  apenas o último participante mudou: o diagrama continua valendo. (A imagem em `img/` foi gerada
+  antes da migração e ainda mostra "SQLite".)

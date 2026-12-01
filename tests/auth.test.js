@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import { criarApp } from '../src/app.js';
-import { migrar, limparBanco, encerrar } from '../src/db.js';
+import { migrar, limparBanco, encerrar, query } from '../src/db.js';
 
 const app = criarApp();
 
@@ -39,6 +39,18 @@ describe('cadastro de usuários', () => {
     await request(app).post('/api/cadastro').send(restaurante);
     const res = await request(app).post('/api/cadastro').send(restaurante);
     expect(res.status).toBe(409);
+  });
+
+  it('grava a senha como hash scrypt com sal, nunca em texto puro', async () => {
+    await request(app).post('/api/cadastro').send(restaurante);
+    await request(app).post('/api/cadastro')
+      .send({ ...restaurante, email: 'outro@teste.com' }); // mesma senha
+    const { rows } = await query('SELECT senha FROM usuarios ORDER BY id');
+    for (const { senha } of rows) {
+      expect(senha).not.toContain(restaurante.senha);
+      expect(senha).toMatch(/^[0-9a-f]{32}:[0-9a-f]{64}$/); // sal:hash
+    }
+    expect(rows[0].senha).not.toBe(rows[1].senha); // sal diferente por usuário
   });
 
   it('recusa senha curta', async () => {

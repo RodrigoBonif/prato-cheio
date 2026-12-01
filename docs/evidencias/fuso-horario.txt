@@ -1,0 +1,14 @@
+# Evidência — limitação encontrada na validação: fuso horário do "hoje"
+# data: 2026-12-01T16:55:04-03:00
+# instante simulado: 01/12/2026 23:30 no horário de Brasília (02/12 02:30 UTC)
+
+$ TZ=UTC node -e "...hoje(new Date(\"2026-12-01T23:30:00-03:00\"))"
+2026-12-02
+$ TZ=America/Sao_Paulo node -e "...mesmo instante..."
+2026-12-01
+
+Consequência com servidor em UTC (padrão de contêiner e do CI): das 21h às 23h59 de Brasília,
+  - publicar com validade = hoje devolve 400 "a validade não pode estar no passado";
+  - doações com validade = hoje somem do feed das ONGs 3 horas antes do fim do dia.
+Correção: TZ=America/Sao_Paulo no Dockerfile, no docker-compose.yml e no .env.example.
+Ainda parcial: depende de configurar o fuso do servidor; o ideal seria o cliente informar o fuso.

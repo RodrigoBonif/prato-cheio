@@ -1,0 +1,74 @@
+# Evidência — suíte completa (regras + integração) contra PostgreSQL
+# banco: PostgreSQL 16.15  ·  node v22.23.5
+# data: 2026-12-01T16:56:52-03:00
+# comando: npx vitest run --reporter=verbose
+
+
+ RUN  v2.1.9 /home/claude/prato-cheio
+
+ ✓ tests/integracao.test.js > Cenário 1 — ciclo completo da doação (auth + H1 + reserva + H3) > cadastro → publicação → feed sem vencidas → reserva → retirada, visto pelos dois lados
+ ✓ tests/integracao.test.js > Cenário 2 — concorrência real no PostgreSQL (MVP + H2, ADR 0002) > três ONGs reservam a MESMA doação ao mesmo tempo: exatamente uma vence 336ms
+ ✓ tests/integracao.test.js > Cenário 2 — concorrência real no PostgreSQL (MVP + H2, ADR 0002) > restaurante cancela enquanto a ONG reserva: um vence e a doação nunca fica incoerente
+ ✓ tests/integracao.test.js > Cenário 3 (erro) — restaurante tenta cancelar doação já reservada (H2 × reserva × H3) > recebe 409 com mensagem clara, nada muda, e a ONG ainda consegue retirar
+ ✓ tests/integracao.test.js > Cenário 4 (erro) — sessão encerrada e acesso cruzado entre perfis (auth × doações) > token de quem saiu não reserva (401); outra ONG não retira (403); ONG não publica (403)
+ ✓ tests/doacoes.test.js > a aplicação sobe > responde na verificação de saúde
+ ✓ tests/doacoes.test.js > publicar doação > o restaurante publica uma doação
+ ✓ tests/doacoes.test.js > publicar doação > recusa doação sem os campos obrigatórios
+ ✓ tests/doacoes.test.js > publicar doação > exige login para publicar
+ ✓ tests/doacoes.test.js > publicar doação > bloqueia ONG publicando doação
+ ✓ tests/doacoes.test.js > painel do restaurante > lista apenas as doações do próprio restaurante
+ ✓ tests/doacoes.test.js > reservar uma doação > a ONG vê a doação na lista de disponíveis
+ ✓ tests/doacoes.test.js > reservar uma doação > a ONG reserva a doação e ela sai da lista de disponíveis
+ ✓ tests/doacoes.test.js > reservar uma doação > recusa reservar uma doação já reservada por outra ONG
+ ✓ tests/doacoes.test.js > reservar uma doação > bloqueia restaurante tentando reservar
+ ✓ tests/doacoes.test.js > reservar uma doação > devolve 404 para doação inexistente
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > o restaurante cancela uma doação disponível
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > a doação cancelada sai do feed das ONGs
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > a doação cancelada continua no painel do restaurante
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > recusa cancelar doação já reservada (409) e o estado não muda
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > recusa cancelar duas vezes (409)
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > uma ONG não consegue reservar a doação cancelada (409)
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > recusa cancelar doação de outro restaurante (403)
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > bloqueia ONG chamando a rota de cancelar (403)
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > exige login para cancelar (401)
+ ✓ tests/cancelamento.test.js > H2 — cancelar doação > devolve 404 para doação inexistente
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > a ONG que reservou confirma a retirada
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > o restaurante vê a doação como retirada no painel
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > a reserva registra a data pela aplicação (reservada_em em ISO)
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > recusa confirmar retirada de doação reservada por outra ONG (403)
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > recusa confirmar duas vezes (409)
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > o restaurante não cancela doação já retirada (409)
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > bloqueia restaurante chamando a rota de retirada (403)
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > exige login para confirmar retirada (401)
+ ✓ tests/retirada.test.js > H3 — confirmar retirada > devolve 404 para doação inexistente
+ ✓ tests/validade.test.js > H1 — validade ao publicar > aceita validade para hoje
+ ✓ tests/validade.test.js > H1 — validade ao publicar > recusa validade no passado
+ ✓ tests/validade.test.js > H1 — validade ao publicar > recusa validade fora do formato AAAA-MM-DD
+ ✓ tests/validade.test.js > H1 — validade ao publicar > recusa data que não existe no calendário
+ ✓ tests/validade.test.js > H1 — validade ao publicar > não grava nada quando a validade é recusada
+ ✓ tests/validade.test.js > H1 — feed sem doações vencidas > o feed mostra só as doações dentro da validade
+ ✓ tests/validade.test.js > H1 — feed sem doações vencidas > o restaurante continua vendo a doação vencida no próprio painel
+ ✓ tests/validade.test.js > hoje() > formata a data local como AAAA-MM-DD
+ ✓ tests/auth.test.js > cadastro de usuários > cadastra um restaurante e devolve o token da sessão
+ ✓ tests/auth.test.js > cadastro de usuários > cadastra uma ONG
+ ✓ tests/auth.test.js > cadastro de usuários > recusa papel diferente de restaurante ou ong
+ ✓ tests/auth.test.js > cadastro de usuários > recusa e-mail já cadastrado
+ ✓ tests/auth.test.js > cadastro de usuários > grava a senha como hash scrypt com sal, nunca em texto puro
+ ✓ tests/auth.test.js > cadastro de usuários > recusa senha curta
+ ✓ tests/auth.test.js > login e sessão > entra com as credenciais corretas
+ ✓ tests/auth.test.js > login e sessão > recusa senha errada
+ ✓ tests/auth.test.js > login e sessão > identifica o usuário logado em /api/eu
+ ✓ tests/auth.test.js > login e sessão > bloqueia /api/eu sem token
+ ✓ tests/fluxo.test.js > fluxo completo do MVP > restaurante se cadastra, publica, ONG se cadastra e reserva
+ ✓ tests/fluxo.test.js > fluxo completo do MVP > a sessão termina no logout
+ ✓ tests/postgres.test.js > migração para PostgreSQL > a verificação de saúde consulta o banco de verdade
+ ✓ tests/postgres.test.js > migração para PostgreSQL > converte os marcadores ? em $n, sem mexer em ? dentro de texto
+ ✓ tests/postgres.test.js > migração para PostgreSQL > validade (DATE) volta como texto AAAA-MM-DD, sem deslocar o dia pelo fuso
+ ✓ tests/postgres.test.js > migração para PostgreSQL > COUNT(*) (bigint) volta como número
+ ✓ tests/postgres.test.js > migração para PostgreSQL > o banco recusa um status fora da máquina de estados (CHECK)
+ ✓ tests/postgres.test.js > migração para PostgreSQL > id que não é número na URL continua dando 404 (e não erro de tipo do PostgreSQL)
+
+ Test Files  8 passed (8)
+      Tests  61 passed (61)
+   Start at  16:56:52
+   Duration  8.41s (transform 114ms, setup 0ms, collect 1.03s, tests 5.96s, environment 1ms, prepare 398ms)

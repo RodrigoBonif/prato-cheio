@@ -5,6 +5,9 @@ FROM node:22-alpine
 
 ENV NODE_ENV=production
 ENV PORT=3000
+# "hoje" (validade) é calculado no fuso do servidor; sem isto o contêiner roda em UTC e,
+# das 21h às 23h59 de Brasília, já considera que é o dia seguinte (docs/validacao.md).
+ENV TZ=America/Sao_Paulo
 
 WORKDIR /app
 

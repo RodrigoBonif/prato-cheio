@@ -24,6 +24,7 @@ npm run db:subir    # sobe o PostgreSQL 16 em contêiner (docker compose up -d d
 npm run db:migrar   # cria o schema no banco "pratocheio"
 npm start           # sobe em http://localhost:3000
 npm test            # roda os testes no banco separado "pratocheio_teste"
+npm run smoke       # teste de fumaça ponta a ponta (com o servidor no ar)
 npm run dev         # sobe recarregando a cada alteração
 ```
 
@@ -76,6 +77,11 @@ docs/analise.md        documento de análise   (Trabalho 1)
 docs/projeto.md        histórias, decisões e RNFs (Entrega 2)
 docs/adr/              registros de decisão de arquitetura
 docs/retrospectivas/   retrospectivas das iterações
+docs/integracao.md     pesquisa e prática de integração (CI, PR, merge, conflitos)
+docs/validacao.md      critérios de aceite × evidências
+docs/demo.md           roteiro da demonstração de 3 minutos
+docs/evidencias/       saídas de testes, fumaça, erros e telas
+scripts/smoke.mjs      teste de fumaça HTTP (npm run smoke)
 ```
 
 ## O MVP
@@ -116,3 +122,13 @@ passado são recusadas na publicação e somem do feed das ONGs. Detalhes e crit
 
 A reserva é um único `UPDATE ... WHERE id = ? AND status = 'disponivel'`. Se duas ONGs
 clicarem ao mesmo tempo, a segunda não altera nenhuma linha e recebe `409`.
+
+## Integração e evidências (Unidade 3)
+
+- **61 testes** (`npm test`) contra PostgreSQL 16, incluindo 4 cenários de integração entre
+  funcionalidades com concorrência real (`tests/integracao.test.js`).
+- **Teste de fumaça** de 11 passos no servidor rodando (`npm run smoke`), também executado no CI.
+- Pesquisa e como integramos: [`docs/integracao.md`](docs/integracao.md) ·
+  validação dos critérios: [`docs/validacao.md`](docs/validacao.md) ·
+  demo: [`docs/demo.md`](docs/demo.md) ·
+  retrospectiva: [`docs/retrospectivas/3.md`](docs/retrospectivas/3.md).

@@ -1,0 +1,26 @@
+# Evidência — teste de fumaça ponta a ponta (HTTP real, servidor + PostgreSQL)
+# data: 2026-12-01T16:54:31-03:00
+# comandos: npm start   (terminal 1)   ·   npm run smoke   (terminal 2)
+
+Prato Cheio — teste de fumaça em http://localhost:3000
+
+OK     1. aplicação no ar e banco alcançável (/api/saude)         esperado 200 · obtido 200 · postgresql
+OK     2. restaurante se cadastra                                 esperado 201 · obtido 201
+OK     3. ONG se cadastra                                         esperado 201 · obtido 201
+OK     4. restaurante publica doação                              esperado 201 · obtido 201 · id 1
+OK     5. [erro] validade no passado é recusada                   esperado 400 · obtido 400 · a validade não pode estar no passado
+OK     6. ONG vê a doação no feed                                 esperado true · obtido true
+OK     7. ONG reserva a doação                                    esperado 200 · obtido 200 · reservada
+OK     8. [erro] restaurante tenta cancelar doação reservada      esperado 409 · obtido 409 · não é possível cancelar: a doação já está reservada
+OK     9. ONG confirma a retirada                                 esperado 200 · obtido 200 · retirada
+OK     10. restaurante vê "retirada" e quem retirou               esperado retirada · obtido retirada · ONG Fumaça
+OK     11. [erro] ação sem login é bloqueada                      esperado 401 · obtido 401
+
+todos os passos passaram
+# código de saída: 0
+
+# estado no banco depois do teste (psql):
+ id |   tipo   |  status  | tem_ong | reservada | retirada
+----+----------+----------+---------+-----------+----------
+  1 | Marmitas | retirada | t       | t         | t
+(1 row)
