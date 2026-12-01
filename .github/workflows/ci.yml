@@ -1,6 +1,6 @@
 name: CI
 
-# Roda a cada push e a cada Pull Request.
+# Roda a cada push na main e a cada Pull Request.
 # O PR só deve ser integrado com este check verde.
 on:
   push:
@@ -11,29 +11,25 @@ jobs:
   build-e-testes:
     runs-on: ubuntu-latest
 
-    # ---------------------------------------------------------------------
-    # UNIDADE 3 — quando migrarem para PostgreSQL, descomentem este bloco e
-    # a variável DATABASE_URL abaixo. Na Unidade 1 o banco é SQLite em
-    # memória, então o CI não precisa de serviço nenhum.
-    #
-    # services:
-    #   postgres:
-    #     image: postgres:16-alpine
-    #     env:
-    #       POSTGRES_USER: pratocheio
-    #       POSTGRES_PASSWORD: pratocheio
-    #       POSTGRES_DB: pratocheio
-    #     ports:
-    #       - 5432:5432
-    #     options: >-
-    #       --health-cmd="pg_isready -U pratocheio"
-    #       --health-interval=5s
-    #       --health-timeout=3s
-    #       --health-retries=10
-    #
-    # env:
-    #   DATABASE_URL: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
-    # ---------------------------------------------------------------------
+    # Unidade 3: PostgreSQL de verdade como serviço do job (ADR 0001).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pratocheio
+          POSTGRES_PASSWORD: pratocheio
+          POSTGRES_DB: pratocheio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U pratocheio"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
+      TEST_DATABASE_URL: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
 
     steps:
       - uses: actions/checkout@v4
@@ -46,19 +42,31 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Rodar os testes
-        run: npm test
+      - name: Criar o schema no PostgreSQL
+        run: npm run db:migrar
 
-      - name: Verificar se a aplicação sobe
+      - name: Rodar os testes (contra o PostgreSQL)
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=relatorio-testes.xml
+
+      - name: Guardar o relatório dos testes (evidência)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-testes
+          path: relatorio-testes.xml
+
+      - name: Verificar se a aplicação sobe e alcança o banco
         run: |
-          npm start &
+          npm start > app.log 2>&1 &
           # espera a porta responder (até ~30s) em vez de chutar um sleep fixo
           for tentativa in $(seq 1 30); do
             if curl --fail --silent http://localhost:3000/api/saude; then
+              echo
               echo "aplicação respondeu"
               exit 0
             fi
             sleep 1
           done
           echo "a aplicação não respondeu em /api/saude"
+          cat app.log
           exit 1

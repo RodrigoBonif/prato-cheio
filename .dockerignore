@@ -16,3 +16,6 @@ vitest.config.js
 Dockerfile
 .dockerignore
 README.md
+docker-compose.yml
+docker
+scripts

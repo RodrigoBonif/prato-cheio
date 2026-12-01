@@ -1,7 +1,8 @@
 # ADR 0001 — Migrar o banco de SQLite para PostgreSQL
 
 - **Data:** 28/10/2026
-- **Status:** aceito — preparação feita na Unidade 2, execução da troca na Unidade 3
+- **Status:** aceito e **executado** — preparação na Unidade 2, troca feita na Unidade 3
+  (ver `docs/refatoracoes.md`, Refatoração 1)
 
 ## Contexto
 
@@ -90,6 +91,8 @@ específicas do SQLite**:
 4. `limparBanco()` → `TRUNCATE ... RESTART IDENTITY CASCADE`.
 5. CI: descomentar o bloco `services.postgres` e `DATABASE_URL` no `ci.yml`.
 6. Critério de pronto: **os mesmos 49 testes passando** antes e depois, CI verde.
+   **Resultado:** 49/49 passando no SQLite e os mesmos 49/49 no PostgreSQL, sem alterar os
+   testes; mais 6 testes novos para as diferenças entre os bancos (`tests/postgres.test.js`).
 
 ## Consequências
 

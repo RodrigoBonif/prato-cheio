@@ -20,6 +20,16 @@ export function agoraIso(agora = new Date()) {
   return agora.toISOString();
 }
 
+/**
+ * Garante que o id da URL é um inteiro positivo. No SQLite `WHERE id = 'abc'` só não achava
+ * nada (404); no PostgreSQL a mesma consulta dá erro de tipo. Mantemos o 404 de antes.
+ */
+function idDaDoacao(id) {
+  const numero = Number(id);
+  if (!Number.isInteger(numero) || numero <= 0) throw erroHttp('doação não encontrada', 404);
+  return numero;
+}
+
 /** Texto do estado atual, usado nas mensagens de 409. */
 function descreverEstado(status) {
   return {
@@ -88,6 +98,7 @@ export async function reservar(id, ong) {
   if (!ong || ong.papel !== 'ong') {
     throw erroHttp('apenas ONGs podem reservar doações', 403);
   }
+  id = idDaDoacao(id);
   const doacao = await repo.buscarPorId(id);
   if (!doacao) throw erroHttp('doação não encontrada', 404);
 
@@ -105,6 +116,7 @@ export async function cancelar(id, restaurante) {
   if (!restaurante || restaurante.papel !== 'restaurante') {
     throw erroHttp('apenas restaurantes podem cancelar doações', 403);
   }
+  id = idDaDoacao(id);
   const doacao = await repo.buscarPorId(id);
   if (!doacao) throw erroHttp('doação não encontrada', 404);
   if (doacao.restaurante_id !== restaurante.id) {
@@ -127,6 +139,7 @@ export async function confirmarRetirada(id, ong) {
   if (!ong || ong.papel !== 'ong') {
     throw erroHttp('apenas ONGs podem confirmar a retirada', 403);
   }
+  id = idDaDoacao(id);
   const doacao = await repo.buscarPorId(id);
   if (!doacao) throw erroHttp('doação não encontrada', 404);
   if (doacao.ong_id !== ong.id) {

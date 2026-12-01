@@ -3,9 +3,12 @@ node_modules/
 .DS_Store
 .env
 
-# banco local de desenvolvimento (SQLite)
+# banco SQLite antigo (antes da migração para PostgreSQL)
 dados.sqlite
 dados.sqlite-journal
+
+# relatórios de teste gerados no CI
+relatorio-testes.xml
 
 # artefatos temporários do vitest
 *.timestamp-*

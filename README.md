@@ -1,4 +1,4 @@
-# Prato Cheio - 
+# Prato Cheio
 
 Projeto da disciplina **Análise, Projeto e Desenvolvimento Ágil**.
 Conecta doadores de alimentos excedentes a ONGs, antes que a comida se perca.
@@ -14,44 +14,49 @@ Conecta doadores de alimentos excedentes a ONGs, antes que a comida se perca.
 
 ## Como rodar
 
-Requisito: **Node.js 22.13 ou superior**. Mais nada — o banco da Unidade 1 é SQLite, embutido no próprio Node.
-
-> Esta é a **stack preferencial** da disciplina. Se o seu grupo optar por outra, registre o ADR de justificativa e garanta os mesmos compromissos: repositório público com CI verde, rota de saúde, testes por um comando, os três comandos documentados aqui no README e banco relacional migrado para PostgreSQL na Unidade 3.
+Requisitos: **Node.js 22.13 ou superior** e um **PostgreSQL 16** alcançável por `DATABASE_URL`.
+O caminho recomendado (ADR 0001) é subir o banco com Docker:
 
 ```bash
-npm install       # só na primeira vez
-npm run db:migrar # cria o schema (arquivo dados.sqlite)
-npm start         # sobe em http://localhost:3000
-npm test          # roda os testes
-npm run dev       # sobe recarregando a cada alteração
+npm install         # só na primeira vez
+cp .env.example .env
+npm run db:subir    # sobe o PostgreSQL 16 em contêiner (docker compose up -d db)
+npm run db:migrar   # cria o schema no banco "pratocheio"
+npm start           # sobe em http://localhost:3000
+npm test            # roda os testes no banco separado "pratocheio_teste"
+npm run dev         # sobe recarregando a cada alteração
 ```
 
-Os testes usam SQLite **em memória**, então não sujam o banco de desenvolvimento.
+Tudo em contêiner (banco + aplicação): `docker compose up --build`.
 
-> Ao rodar `npm test` o Node imprime `ExperimentalWarning: SQLite is an experimental feature`.
-> É esperado — o módulo embutido `node:sqlite` ainda é marcado como experimental. Não é erro e não reprova o CI.
+Sem Docker? Instale o PostgreSQL 16, crie o usuário `pratocheio` (senha `pratocheio`) e os bancos
+`pratocheio` e `pratocheio_teste`, ou aponte `DATABASE_URL`/`TEST_DATABASE_URL` para um banco
+gerenciado (Neon, Supabase).
 
-> **Atenção:** não deixe o repositório dentro de uma pasta sincronizada (OneDrive, Google Drive, Dropbox) nem em disco de rede. O SQLite precisa de trava de arquivo e nesses lugares falha com `disk I/O error`. Clone em uma pasta local comum, por exemplo `~/dev/`.
+> Os testes **apagam as tabelas** a cada caso, por isso usam um banco separado
+> (`pratocheio_teste`, criado por `docker/initdb/`) e rodam um arquivo por vez
+> (`fileParallelism: false` no `vitest.config.js`).
 
-## O banco: SQLite agora, PostgreSQL depois
+## O banco: PostgreSQL (migrado na Unidade 3)
 
-| Unidade | Banco | O que precisa instalar |
+| Unidade | Banco | Situação |
 |---|---|---|
-| 1 — Análise | **SQLite** (`node:sqlite`, embutido) | nada além do Node |
-| 2 — Projeto | SQLite | nada |
-| 3 — Construção | **PostgreSQL** (após refatorar) | um PostgreSQL acessível — o caminho é escolha do grupo |
+| 1 — Análise | SQLite (`node:sqlite`, embutido) | walking skeleton |
+| 2 — Projeto | SQLite | decisão de migrar registrada no [ADR 0001](docs/adr/0001-migracao-sqlite-postgresql.md) |
+| 3 — Construção | **PostgreSQL 16** (driver `pg`) | **migrado** — ver [`docs/refatoracoes.md`](docs/refatoracoes.md) |
 
-A troca não é acidente de percurso: na Unidade 2 vocês registram a decisão em um **ADR** (alternativas, consequências, riscos) e na Unidade 3 executam a **refatoração** — com os testes existentes provando que o comportamento se manteve.
+A troca ficou contida no `src/db.js`: ele continua expondo `query(sql, valores) → { rows }` com `?`
+como marcador e converte para `$1, $2…` por dentro. Regras de negócio, repositório, rotas e os
+49 testes que existiam antes da migração **não mudaram** — e passam iguais no PostgreSQL.
 
-O `src/db.js` foi desenhado para isso: ele expõe `query()` devolvendo `{ rows }`, então a troca do banco fica contida nele e não vaza para as regras de negócio.
-
-**Como o PostgreSQL vai subir é decisão do grupo**, comparada no mesmo ADR: instalar o PostgreSQL na máquina, subir um contêiner, ou usar um serviço gerenciado gratuito (Neon, Supabase, Render). A disciplina não impõe o caminho — exige o banco alcançável por `DATABASE_URL`, o schema migrado e o CI verde. Cada opção tem custo e risco diferentes, e reconhecê-los é parte da decisão.
+O CI (`.github/workflows/ci.yml`) sobe um PostgreSQL 16 como serviço, roda o schema, a suíte de
+testes e confere se a aplicação responde em `/api/saude` (que consulta o banco).
 
 ## Estrutura
 
 ```
 src/server.js          entrypoint (npm start)
-src/db.js              conexão e schema do banco
+src/db.js              conexão (PostgreSQL / pg) e schema do banco
 src/auth.js            hash de senha, sessão por token e proteção por papel
 src/usuarios.js        regras de cadastro e login
 src/app.js             rotas da API
@@ -65,6 +70,8 @@ public/js/restaurante.js  painel do Restaurante
 public/js/ong.js       painel da ONG
 public/js/ui.js        peças de interface compartilhadas
 tests/                 testes automatizados (npm test)
+docker-compose.yml     PostgreSQL 16 (+ app) em contêiner
+docker/initdb/         cria o banco de teste na primeira subida
 docs/analise.md        documento de análise   (Trabalho 1)
 docs/projeto.md        histórias, decisões e RNFs (Entrega 2)
 docs/adr/              registros de decisão de arquitetura

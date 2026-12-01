@@ -1,0 +1,31 @@
+# Evidência — caso de erro: PostgreSQL fora do ar com a aplicação rodando
+# data: 2026-12-01T16:51:33-03:00
+
+$ curl localhost:3000/api/saude            # banco no ar
+{"ok":true,"banco":"postgresql"}   [HTTP 200]
+
+$ sudo service postgresql stop              # derruba o banco
+
+$ curl localhost:3000/api/saude
+{"ok":false,"erro":"banco de dados indisponível"}   [HTTP 503]
+$ time curl -H "Authorization: Bearer abc" localhost:3000/api/eu
+{"erro":"serviço temporariamente indisponível, tente novamente"}   [HTTP 503]   (respondeu em 11 ms — antes da Refatoração 2 esta exceção no middleware derrubava o servidor: veja o fim do arquivo)
+
+$ sudo service postgresql start             # religa o banco (aplicação NÃO foi reiniciada)
+
+$ curl localhost:3000/api/saude
+{"ok":true,"banco":"postgresql"}   [HTTP 200]
+
+# log do servidor:
+banco pronto (PostgreSQL)
+Prato Cheio rodando em http://localhost:3000
+[db] erro em conexão ociosa: terminating connection due to administrator command
+[auth] falha ao consultar a sessão: connect ECONNREFUSED 127.0.0.1:5432
+
+# ---------------------------------------------------------------------------
+# Comparação: o que acontecia ANTES (middleware async sem try/catch, Express 4, Node 22)
+# Reprodução mínima: app.get('/x', async () => { throw new Error('connect ECONNREFUSED') })
+$ curl -m 3 localhost:3999/x
+[HTTP 000]  curl: (52) Empty reply from server
+$ pgrep -f servidor-antigo
+PROCESSO MORREU   (unhandled promise rejection encerra o Node 22 — todos os usuários caem)

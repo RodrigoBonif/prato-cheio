@@ -50,10 +50,26 @@ function tokenDoPedido(req) {
   return cabecalho.startsWith('Bearer ') ? cabecalho.slice(7).trim() : undefined;
 }
 
+/**
+ * Busca o usuário da sessão. Middleware assíncrono no Express 4 não repassa exceções:
+ * sem este try/catch, uma falha do banco virava "unhandled rejection" e derrubava o servidor.
+ * Devolve `null` quando já respondeu 503.
+ */
+async function usuarioDoPedido(req, res) {
+  try {
+    return await usuarioDoToken(tokenDoPedido(req));
+  } catch (erro) {
+    console.error('[auth] falha ao consultar a sessão:', erro.message);
+    res.status(503).json({ erro: 'serviço temporariamente indisponível, tente novamente' });
+    return null;
+  }
+}
+
 /** Exige um usuário logado; coloca-o em req.usuario. */
 export function exigirLogin() {
   return async (req, res, next) => {
-    const usuario = await usuarioDoToken(tokenDoPedido(req));
+    const usuario = await usuarioDoPedido(req, res);
+    if (usuario === null) return; // banco indisponível: resposta 503 já enviada
     if (!usuario) return res.status(401).json({ erro: 'faça login para continuar' });
     req.usuario = usuario;
     next();
@@ -63,7 +79,8 @@ export function exigirLogin() {
 /** Exige um papel específico ('restaurante' ou 'ong'). */
 export function exigirPapel(papel) {
   return async (req, res, next) => {
-    const usuario = await usuarioDoToken(tokenDoPedido(req));
+    const usuario = await usuarioDoPedido(req, res);
+    if (usuario === null) return; // banco indisponível: resposta 503 já enviada
     if (!usuario) return res.status(401).json({ erro: 'faça login para continuar' });
     if (usuario.papel !== papel) {
       return res.status(403).json({ erro: `esta ação é exclusiva do perfil ${papel}` });

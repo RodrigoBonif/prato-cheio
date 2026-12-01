@@ -1,0 +1,19 @@
+# Evidência — suíte de testes ANTES da migração (SQLite em memória)
+# commit: b979455 feat(doacoes): H3 ONG confirma a retirada e fecha o ciclo da doação
+# data: 2026-12-01T16:51:08-03:00  ·  node v22.23.5
+# comando: npm test
+
+
+ RUN  v2.1.9 /tmp/antes
+
+ ✓ tests/doacoes.test.js (11 tests) 910ms
+ ✓ tests/cancelamento.test.js (10 tests) 784ms
+ ✓ tests/retirada.test.js (9 tests) 830ms
+ ✓ tests/validade.test.js (8 tests) 403ms
+ ✓ tests/fluxo.test.js (2 tests) 207ms
+ ✓ tests/auth.test.js (9 tests) 365ms
+
+ Test Files  6 passed (6)
+      Tests  49 passed (49)
+   Start at  16:51:08
+   Duration  5.23s (transform 85ms, setup 0ms, collect 679ms, tests 3.50s, environment 1ms, prepare 293ms)
