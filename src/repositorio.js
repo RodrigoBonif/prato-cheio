@@ -69,14 +69,15 @@ export async function listarPorOng(ongId) {
  * Reserva a doação para a ONG e devolve a linha atualizada.
  * O filtro `status = 'disponivel'` dentro do UPDATE é o que impede duas ONGs
  * de reservarem a mesma doação: a segunda não altera nenhuma linha.
+ * `quando` vem da aplicação (agoraIso) — nada de datetime('now'), que só existe no SQLite.
  */
-export async function reservar(id, ongId) {
+export async function reservar(id, ongId, quando) {
   const { rows } = await query(
     `UPDATE doacoes
-        SET status = 'reservada', ong_id = ?, reservada_em = datetime('now')
+        SET status = 'reservada', ong_id = ?, reservada_em = ?
       WHERE id = ? AND status = 'disponivel'
       RETURNING *`,
-    [ongId, id]
+    [ongId, quando, id]
   );
   return rows[0];
 }
@@ -93,6 +94,20 @@ export async function cancelar(id, restauranteId, quando) {
       WHERE id = ? AND restaurante_id = ? AND status = 'disponivel'
       RETURNING *`,
     [quando, id, restauranteId]
+  );
+  return rows[0];
+}
+
+/**
+ * H3 — Marca a doação como retirada. Guarda: só a ONG que reservou, e só se 'reservada'.
+ */
+export async function confirmarRetirada(id, ongId, quando) {
+  const { rows } = await query(
+    `UPDATE doacoes
+        SET status = 'retirada', retirada_em = ?
+      WHERE id = ? AND ong_id = ? AND status = 'reservada'
+      RETURNING *`,
+    [quando, id, ongId]
   );
   return rows[0];
 }

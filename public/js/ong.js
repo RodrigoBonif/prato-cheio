@@ -1,6 +1,6 @@
 // Painel da ONG: feed de doações disponíveis e reservas feitas.
 import { api } from './api.js';
-import { escapar, selo, vazio, carregando, dataBr } from './ui.js';
+import { escapar, selo, vazio, carregando, dataBr, dataHoraBr } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,6 +32,10 @@ function cartaoDoacao(d, { comBotao }) {
       ${comBotao
         ? `<button data-reservar="${d.id}">Reservar doação</button>`
         : `<div class="linha">Contato: ${escapar(d.restaurante_telefone || 'combinar por e-mail')}</div>`}
+      ${!comBotao && d.status === 'reservada'
+        ? `<button data-retirar="${d.id}">Confirmar retirada</button>` : ''}
+      ${d.status === 'retirada' && d.retirada_em
+        ? `<div class="linha">Retirada em ${dataHoraBr(d.retirada_em)}</div>` : ''}
     </div>
   `;
 }
@@ -72,6 +76,22 @@ async function mostrarReservas() {
     lista.innerHTML = reservas.length
       ? reservas.map((d) => cartaoDoacao(d, { comBotao: false })).join('')
       : vazio('Você ainda não reservou nenhuma doação.');
+
+    // H3 — confirmar retirada fecha o ciclo; o servidor confere dono e estado (403/409).
+    for (const botao of lista.querySelectorAll('[data-retirar]')) {
+      botao.onclick = async () => {
+        botao.disabled = true;
+        botao.textContent = 'Confirmando…';
+        try {
+          aviso('');
+          await api(`/doacoes/${botao.dataset.retirar}/retirada`, { metodo: 'POST' });
+          aviso('Retirada confirmada. Obrigado por buscar o alimento!', 'ok');
+        } catch (erro) {
+          aviso(erro.message);
+        }
+        await mostrarReservas();
+      };
+    }
   } catch (erro) {
     lista.innerHTML = vazio(erro.message);
   }

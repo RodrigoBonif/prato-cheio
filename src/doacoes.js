@@ -91,7 +91,7 @@ export async function reservar(id, ong) {
   const doacao = await repo.buscarPorId(id);
   if (!doacao) throw erroHttp('doação não encontrada', 404);
 
-  const reservada = await repo.reservar(id, ong.id);
+  const reservada = await repo.reservar(id, ong.id, agoraIso());
   if (!reservada) throw erroHttp('esta doação já foi reservada por outra ONG', 409);
   return reservada;
 }
@@ -117,4 +117,26 @@ export async function cancelar(id, restaurante) {
     throw erroHttp(`não é possível cancelar: a doação ${descreverEstado(atual?.status)}`, 409);
   }
   return cancelada;
+}
+
+/**
+ * H3 — A ONG que reservou confirma que retirou o alimento; o ciclo se encerra.
+ * Guarda no UPDATE: status 'reservada' e ong_id da própria ONG (ADR 0002).
+ */
+export async function confirmarRetirada(id, ong) {
+  if (!ong || ong.papel !== 'ong') {
+    throw erroHttp('apenas ONGs podem confirmar a retirada', 403);
+  }
+  const doacao = await repo.buscarPorId(id);
+  if (!doacao) throw erroHttp('doação não encontrada', 404);
+  if (doacao.ong_id !== ong.id) {
+    throw erroHttp('só a ONG que reservou esta doação pode confirmar a retirada', 403);
+  }
+
+  const retirada = await repo.confirmarRetirada(id, ong.id, agoraIso());
+  if (!retirada) {
+    const atual = await repo.buscarPorId(id);
+    throw erroHttp(`não é possível confirmar a retirada: a doação ${descreverEstado(atual?.status)}`, 409);
+  }
+  return retirada;
 }

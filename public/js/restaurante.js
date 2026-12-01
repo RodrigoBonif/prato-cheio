@@ -1,6 +1,6 @@
 // Painel do Restaurante: publicar doação e acompanhar as próprias doações.
 import { api } from './api.js';
-import { escapar, selo, vazio, carregando, dataBr } from './ui.js';
+import { escapar, selo, vazio, carregando, dataBr, dataHoraBr } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -56,6 +56,10 @@ async function carregarMinhas() {
         ${d.status === 'reservada'
           ? `<div class="linha">Reservada por ${escapar(d.ong_nome || 'uma ONG')}${
               d.ong_telefone ? ` · ${escapar(d.ong_telefone)}` : ''}</div>`
+          : ''}
+        ${d.status === 'retirada'
+          ? `<div class="linha">Retirada por ${escapar(d.ong_nome || 'uma ONG')}${
+              d.retirada_em ? ` em ${dataHoraBr(d.retirada_em)}` : ''}</div>`
           : ''}
         ${d.status === 'disponivel'
           ? `<button class="perigo" data-cancelar="${d.id}">Cancelar doação</button>`

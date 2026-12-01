@@ -69,6 +69,7 @@ export async function migrar() {
       ong_id          INTEGER REFERENCES usuarios(id),
       reservada_em    TEXT,
       cancelada_em    TEXT,
+      retirada_em     TEXT,
       criada_em       TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
@@ -80,6 +81,7 @@ export async function migrar() {
   garantirColuna('doacoes', 'ong_id', 'INTEGER');
   garantirColuna('doacoes', 'reservada_em', 'TEXT');
   garantirColuna('doacoes', 'cancelada_em', 'TEXT');
+  garantirColuna('doacoes', 'retirada_em', 'TEXT');
 }
 
 /** Apaga todos os dados. Usado pelos testes. */

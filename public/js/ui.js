@@ -32,3 +32,11 @@ export function dataBr(iso) {
   const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : escapar(iso);
 }
+
+/** Data e hora (ISO) no formato brasileiro, no fuso de quem está vendo. */
+export function dataHoraBr(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? escapar(iso) : d.toLocaleString('pt-BR', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+}

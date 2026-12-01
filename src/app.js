@@ -88,6 +88,15 @@ export function criarApp() {
     }
   });
 
+  // H3 — a ONG que reservou confirma a retirada.
+  app.post('/api/doacoes/:id/retirada', exigirPapel('ong'), async (req, res) => {
+    try {
+      res.json(await doacoes.confirmarRetirada(req.params.id, req.usuario));
+    } catch (erro) {
+      responderErro(res, erro);
+    }
+  });
+
   // Painel da ONG: o que ela já reservou.
   app.get('/api/reservas', exigirPapel('ong'), async (req, res) => {
     try {
