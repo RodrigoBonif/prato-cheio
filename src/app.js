@@ -79,6 +79,15 @@ export function criarApp() {
   app.post('/api/doacoes/:id/reservar', exigirPapel('ong'), reservarDoacao);
   app.post('/api/doacoes/:id/aceitar', exigirPapel('ong'), reservarDoacao); // rota antiga
 
+  // H2 — o restaurante dono cancela uma doação ainda disponível.
+  app.post('/api/doacoes/:id/cancelar', exigirPapel('restaurante'), async (req, res) => {
+    try {
+      res.json(await doacoes.cancelar(req.params.id, req.usuario));
+    } catch (erro) {
+      responderErro(res, erro);
+    }
+  });
+
   // Painel da ONG: o que ela já reservou.
   app.get('/api/reservas', exigirPapel('ong'), async (req, res) => {
     try {

@@ -7,10 +7,16 @@ export function escapar(texto) {
   ));
 }
 
+const SELOS = {
+  disponivel: 'Disponível',
+  reservada: 'Reservada',
+  cancelada: 'Cancelada',
+  retirada: 'Retirada'
+};
+
 export function selo(status) {
-  const reservada = status === 'reservada';
-  return `<span class="selo ${reservada ? 'reservada' : 'disponivel'}">${
-    reservada ? 'Reservada' : 'Disponível'}</span>`;
+  const classe = SELOS[status] ? status : 'disponivel';
+  return `<span class="selo ${classe}">${SELOS[classe]}</span>`;
 }
 
 export function vazio(mensagem) {

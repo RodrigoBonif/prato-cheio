@@ -80,3 +80,19 @@ export async function reservar(id, ongId) {
   );
   return rows[0];
 }
+
+/**
+ * H2 — Cancela a doação (status vira 'cancelada') e devolve a linha atualizada.
+ * Guarda no WHERE: só o restaurante dono, e só enquanto estiver disponível.
+ * Se uma ONG reservar no mesmo instante, só um dos dois UPDATEs encontra a linha.
+ */
+export async function cancelar(id, restauranteId, quando) {
+  const { rows } = await query(
+    `UPDATE doacoes
+        SET status = 'cancelada', cancelada_em = ?
+      WHERE id = ? AND restaurante_id = ? AND status = 'disponivel'
+      RETURNING *`,
+    [quando, id, restauranteId]
+  );
+  return rows[0];
+}
